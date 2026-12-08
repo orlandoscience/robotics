@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Saturday Robotics Lab</title>
+<title>Robotics Lab</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
@@ -96,6 +96,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .side{grid-area:side;display:flex;flex-direction:column;gap:clamp(10px,1.4vw,24px);min-height:0}
 .panel{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:clamp(12px,1.4vw,24px)}
 .panel h3{margin:0 0 .5em;font-family:var(--display);font-weight:600;font-size:clamp(1.1rem,1.6vw,2rem)}
+.plan-sub{margin:-.3em 0 .7em;font-family:var(--cond);font-weight:500;color:var(--muted);font-size:clamp(.95rem,1.2vw,1.5rem)}
 .plan{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:clamp(6px,.8vw,12px)}
 .plan li{display:grid;grid-template-columns:auto 1fr;gap:.2em .8em;align-items:center;padding:.55em .7em;border-radius:8px;border:2px solid transparent;font-size:clamp(1rem,1.35vw,1.7rem)}
 .plan .dot{grid-row:span 2;width:1.1em;height:1.1em;border-radius:3px;background:var(--work);transform:rotate(45deg)}
@@ -105,6 +106,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .plan li.done{opacity:.45}
 .plan li.done .nm{text-decoration:line-through;text-decoration-thickness:2px}
 .plan li.now{border-color:var(--ink);background:var(--field)}
+.plan li.empty{display:block;color:var(--muted);font-family:var(--cond)}
 .goals{flex:1;min-height:0;overflow:auto}
 .goals ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:.5em;font-size:clamp(1rem,1.35vw,1.7rem)}
 .goals li{padding-left:1.1em;position:relative;line-height:1.3}
@@ -198,7 +200,7 @@ button,input,select,textarea{font:inherit;color:inherit}
         <rect x="16" y="50" width="10" height="8" rx="2" fill="currentColor"/><rect x="38" y="50" width="10" height="8" rx="2" fill="currentColor"/>
       </svg>
       <div>
-        <h1 id="title">Saturday Robotics Lab</h1>
+        <h1 id="title">Robotics Lab</h1>
         <p id="dateLine"></p>
       </div>
     </div>
@@ -225,7 +227,7 @@ button,input,select,textarea{font:inherit;color:inherit}
     </section>
 
     <aside class="side">
-      <section class="panel"><h3>Today's plan</h3><ol class="plan" id="plan"></ol></section>
+      <section class="panel"><h3>Today's plan</h3><p class="plan-sub" id="planSub"></p><ol class="plan" id="plan"></ol></section>
       <section class="panel goals" id="goals" hidden><h3>Today's goals</h3><ul id="goalsList"></ul></section>
     </aside>
 
@@ -255,14 +257,25 @@ button,input,select,textarea{font:inherit;color:inherit}
     <p class="hint" style="margin:0">Changes save automatically on this board.</p>
 
     <section>
-      <h3>Session</h3>
+      <h3>Board</h3>
       <div class="row"><label for="sTitle">Page title</label><input type="text" class="grow" id="sTitle"></div>
-      <div id="blocksEd"></div>
-      <p class="err-line" id="blocksErr"></p>
     </section>
 
     <section>
-      <h3>Reminders</h3>
+      <h3>Which schedule runs each day</h3>
+      <p class="hint">The board switches automatically at midnight.</p>
+      <div id="daysEd"></div>
+    </section>
+
+    <section>
+      <h3>Edit a schedule</h3>
+      <div class="row"><label for="editSched">Schedule</label><select id="editSched"></select></div>
+      <h3 style="margin-top:12px">Blocks</h3>
+      <p class="hint">A bell rings at the start and end of each block.</p>
+      <div id="blocksEd"></div>
+      <p class="err-line" id="blocksErr"></p>
+      <button class="btn ghost" id="addBlock">Add block</button>
+      <h3 style="margin-top:16px">Reminders</h3>
       <p class="hint">Each reminder shows on screen for 5 minutes and plays the reminder sound.</p>
       <div id="remEd"></div>
       <button class="btn ghost" id="addRem">Add reminder</button>
@@ -298,7 +311,7 @@ button,input,select,textarea{font:inherit;color:inherit}
     <section>
       <h3>Test the schedule</h3>
       <p class="hint">Jump the board to a time to check bells and reminders. Sounds play as the preview clock passes them.</p>
-      <div class="row"><input type="time" id="prevTime" step="60"><button class="btn ghost" id="prevGo">Preview</button><button class="btn ghost" id="prevReset">Use real time</button></div>
+      <div class="row"><select id="prevDay" aria-label="Day"></select><input type="time" id="prevTime" step="60"><button class="btn ghost" id="prevGo">Preview</button><button class="btn ghost" id="prevReset">Use real time</button></div>
     </section>
 
     <section>
@@ -312,22 +325,35 @@ button,input,select,textarea{font:inherit;color:inherit}
 <script>
 (function(){
 "use strict";
-const KEY = "satRobotics.v1";
+const KEY = "robotics.v2", OLD_KEY = "satRobotics.v1";
 const DEFAULTS = {
   pin:"1234",
-  title:"Saturday Robotics Lab",
-  blocks:[
-    {name:"Build session 1", start:"10:00", end:"12:00", type:"work"},
-    {name:"Lunch", start:"12:00", end:"13:00", type:"lunch"},
-    {name:"Build session 2", start:"13:00", end:"15:00", type:"work"}
-  ],
-  reminders:[
-    {t:"11:00", text:"Halfway check-in: save your code and note what your team finished."},
-    {t:"11:50", text:"10 minutes to lunch. Find a stopping point and unplug robot batteries."},
-    {t:"12:55", text:"Lunch ends in 5 minutes. Clean up and head back to your build station."},
-    {t:"14:00", text:"One hour left. Put spare batteries on the chargers."},
-    {t:"14:45", text:"Cleanup time. Tools back on the wall, robots on the shelf, batteries charging."}
-  ],
+  title:"Robotics Lab",
+  schedules:{
+    sat:{label:"Saturday",
+      blocks:[
+        {name:"Build session 1", start:"10:00", end:"12:00", type:"work"},
+        {name:"Lunch", start:"12:00", end:"13:00", type:"lunch"},
+        {name:"Build session 2", start:"13:00", end:"15:00", type:"work"}
+      ],
+      reminders:[
+        {t:"11:00", text:"Halfway check-in: save your code and note what your team finished."},
+        {t:"11:50", text:"10 minutes to lunch. Find a stopping point and unplug robot batteries."},
+        {t:"12:55", text:"Lunch ends in 5 minutes. Clean up and head back to your build station."},
+        {t:"14:00", text:"One hour left. Put spare batteries on the chargers."},
+        {t:"14:45", text:"Cleanup time. Tools back on the wall, robots on the shelf, batteries charging."}
+      ]},
+    wk:{label:"Weekday",
+      blocks:[
+        {name:"Lab session", start:"15:30", end:"18:00", type:"work"}
+      ],
+      reminders:[
+        {t:"16:45", text:"Halfway check-in: save your code and note what your team finished."},
+        {t:"17:30", text:"30 minutes left. Put spare batteries on the chargers."},
+        {t:"17:45", text:"Cleanup time. Tools back on the wall, robots on the shelf, batteries charging."}
+      ]}
+  },
+  days:["wk","wk","wk","wk","wk","wk","sat"],
   goalsOn:false,
   goals:"",
   sound:{on:true, volume:0.7, bellStyle:"bell", remStyle:"chime"},
@@ -337,14 +363,31 @@ let S = load();
 let offsetMs = 0;
 let lastSec = null;
 let lastStateKey = "";
+let lastDayKey = "";
+let editSched = "wk";
 
 function load(){
+  const base = structuredClone(DEFAULTS);
   try{
     const raw = localStorage.getItem(KEY);
-    if(!raw) return structuredClone(DEFAULTS);
-    const d = JSON.parse(raw);
-    return Object.assign(structuredClone(DEFAULTS), d, {sound:Object.assign({}, DEFAULTS.sound, d.sound||{})});
-  }catch(e){ return structuredClone(DEFAULTS); }
+    if(raw){
+      const d = JSON.parse(raw);
+      const out = Object.assign(base, d, {sound:Object.assign({}, DEFAULTS.sound, d.sound||{})});
+      if(!out.schedules || !out.schedules.sat || !out.schedules.wk) out.schedules = structuredClone(DEFAULTS.schedules);
+      if(!Array.isArray(out.days) || out.days.length!==7) out.days = DEFAULTS.days.slice();
+      return out;
+    }
+    const old = localStorage.getItem(OLD_KEY);
+    if(old){
+      const d = JSON.parse(old);
+      ["pin","goalsOn","goals","theme"].forEach(k=>{ if(d[k]!==undefined) base[k]=d[k]; });
+      base.sound = Object.assign({}, DEFAULTS.sound, d.sound||{});
+      if(d.title && d.title!=="Saturday Robotics Lab") base.title=d.title;
+      if(Array.isArray(d.blocks) && d.blocks.length) base.schedules.sat.blocks=d.blocks;
+      if(Array.isArray(d.reminders)) base.schedules.sat.reminders=d.reminders;
+    }
+  }catch(e){}
+  return base;
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
 
@@ -384,9 +427,19 @@ function setDigit(i,ch){
 }
 
 /* ---------- schedule ---------- */
-function blocks(){ return S.blocks.map((b,i)=>({...b, i, s:toMin(b.start)*60, e:toMin(b.end)*60})).sort((a,b)=>a.s-b.s); }
+const DAYN = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+function todayKey(){ return S.days[now().getDay()] || "off"; }
+function sched(){ const k=todayKey(); return k==="off" ? null : (S.schedules[k]||null); }
+function blocks(){
+  const sc=sched(); if(!sc) return [];
+  return sc.blocks.map((b,i)=>({...b, i}))
+    .filter(b=>b.start && b.end && toMin(b.end)>toMin(b.start))
+    .map(b=>({...b, s:toMin(b.start)*60, e:toMin(b.end)*60})).sort((a,b)=>a.s-b.s);
+}
+function reminders(){ const sc=sched(); return sc ? sc.reminders : []; }
 function stateAt(sec){
   const B = blocks();
+  if(!B.length) return {kind:"off"};
   for(const b of B) if(sec>=b.s && sec<b.e) return {kind:"block", b, next:B[B.indexOf(b)+1]};
   if(sec < B[0].s) return {kind:"before", next:B[0]};
   if(sec >= B[B.length-1].e) return {kind:"after"};
@@ -395,7 +448,7 @@ function stateAt(sec){
 function events(){
   const B = blocks(), ev = new Map();
   B.forEach(b=>{ ev.set(b.s,"bell"); if(!B.some(o=>o.s===b.e)) ev.set(b.e,"bell"); });
-  S.reminders.forEach(r=>{ if(!r.t) return; const s=toMin(r.t)*60; if(!ev.has(s)) ev.set(s,"remind"); });
+  reminders().forEach(r=>{ if(!r.t) return; const s=toMin(r.t)*60; if(!ev.has(s)) ev.set(s,"remind"); });
   return ev;
 }
 function fmtCd(sec){
@@ -409,25 +462,36 @@ function renderStatic(){
   document.documentElement.dataset.theme = S.theme==="auto" ? "" : S.theme;
   if(S.theme==="auto") document.documentElement.removeAttribute("data-theme");
   $("title").textContent = S.title; document.title = S.title;
-  const B = blocks(), t0=B[0].s, t1=B[B.length-1].e, span=t1-t0;
+  const B = blocks(), sc = sched();
+  $("planSub").textContent = sc ? `${sc.label} schedule` : "";
+  if(!B.length){
+    $("plan").innerHTML = `<li class="empty">No lab scheduled today.</li>`;
+    $("rail").innerHTML = "";
+    renderGoals(); lastStateKey = ""; return;
+  }
+  const t0=B[0].s, t1=B[B.length-1].e, span=t1-t0;
   // plan
   $("plan").innerHTML = B.map(b=>`<li data-i="${b.i}"><span class="dot ${b.type==="lunch"?"lunch":""}"></span><span class="nm">${esc(b.name)}</span><span class="tm">${fmt12(b.s/60)} – ${fmt12(b.e/60)} ${ap(b.e/60)}</span></li>`).join("");
   // rail
   let r = `<div class="track">`;
   B.forEach(b=> r += `<div class="seg ${b.type==="lunch"?"lunch":""}" style="left:${(b.s-t0)/span*100}%;width:${(b.e-b.s)/span*100}%"></div>`);
   r += `</div>`;
-  const ticks = [...new Set(B.flatMap(b=>[b.s,b.e]))].sort((a,b)=>a-b);
+  const edges = B.flatMap(b=>[b.s,b.e]), hours=[];
+  for(let h=Math.ceil(t0/3600)*3600; h<t1; h+=3600) if(edges.every(x=>Math.abs(x-h)>=1800)) hours.push(h);
+  const ticks = [...new Set([...edges, ...hours])].sort((a,b)=>a-b);
   ticks.forEach((t,i)=> r += `<span class="tick ${i===0?"first":""} ${i===ticks.length-1?"last":""}" style="left:${(t-t0)/span*100}%">${fmt12(t/60)}</span>`);
-  S.reminders.forEach(rm=>{ if(!rm.t) return; const s=toMin(rm.t)*60; if(s>t0&&s<t1) r += `<span class="notch" style="left:${(s-t0)/span*100}%"></span>`; });
+  reminders().forEach(rm=>{ if(!rm.t) return; const s=toMin(rm.t)*60; if(s>t0&&s<t1) r += `<span class="notch" style="left:${(s-t0)/span*100}%"></span>`; });
   r += `<div class="bot" id="bot"><svg viewBox="0 0 60 52"><line x1="30" y1="10" x2="30" y2="3" stroke="var(--ink)" stroke-width="3"/><circle cx="30" cy="3" r="3" fill="#FFB000"/><rect x="8" y="10" width="44" height="28" rx="5" fill="var(--ink)"/><rect x="14" y="16" width="32" height="12" rx="3" fill="var(--module)"/><circle cx="23" cy="22" r="3" fill="#FFB000"/><circle cx="37" cy="22" r="3" fill="#FFB000"/><circle cx="18" cy="44" r="7" fill="var(--ink)"/><circle cx="18" cy="44" r="2.5" fill="var(--chassis)"/><circle cx="42" cy="44" r="7" fill="var(--ink)"/><circle cx="42" cy="44" r="2.5" fill="var(--chassis)"/></svg></div>`;
   $("rail").innerHTML = r;
-  // goals
+  renderGoals();
+  lastStateKey = "";
+}
+function renderGoals(){
   $("goals").hidden = !(S.goalsOn && S.goals.trim());
   $("goalsList").innerHTML = S.goals.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{
     const m = l.match(/^([^:]{1,30}):\s*(.+)$/);
     return m ? `<li><b>${esc(m[1])}:</b> ${esc(m[2])}</li>` : `<li>${esc(l)}</li>`;
   }).join("");
-  lastStateKey = "";
 }
 
 function tick(){
@@ -442,14 +506,18 @@ function tick(){
   $("clock").setAttribute("aria-label", d.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}));
   $("dateLine").textContent = d.toLocaleDateString([], {weekday:"long", month:"long", day:"numeric"});
 
+  // day change -> rebuild plan and track
+  const dk = d.toDateString()+todayKey();
+  if(dk!==lastDayKey){ lastDayKey=dk; renderStatic(); }
+
   // state
-  const st = stateAt(sec), B = blocks(), t0=B[0].s, t1=B[B.length-1].e;
+  const st = stateAt(sec), B = blocks(), t0=B.length?B[0].s:0, t1=B.length?B[B.length-1].e:1;
   let name, range, cd, cdl, pct, cls, stateText, chipCls="";
   if(st.kind==="block"){
     const b=st.b; name=b.name; range=`${fmt12(b.s/60)} – ${fmt12(b.e/60)} ${ap(b.e/60)}`;
     cd=fmtCd(b.e-sec); cdl = st.next && st.next.s===b.e ? `until ${st.next.name}` : "until the session ends";
     pct=(sec-b.s)/(b.e-b.s)*100; cls=b.type; chipCls=b.type;
-    stateText = b.type==="lunch" ? "Lunch break" : "Build time";
+    stateText = b.type==="lunch" ? b.name : "Build time";
   }else if(st.kind==="before"){
     name="Lab opens soon"; range=`Doors open at ${fmt12(st.next.s/60)} ${ap(st.next.s/60)}`;
     cd=fmtCd(st.next.s-sec); cdl=`until ${st.next.name}`; pct=0; cls="gap"; stateText="Not started";
@@ -458,8 +526,11 @@ function tick(){
     name="Break"; range=`${st.next.name} starts at ${fmt12(st.next.s/60)}`;
     cd=fmtCd(st.next.s-sec); cdl=`until ${st.next.name}`;
     pct=st.prev ? (sec-st.prev.e)/(st.next.s-st.prev.e)*100 : 0; cls="gap"; stateText="Break";
+  }else if(st.kind==="off"){
+    name="No lab today"; range=`${DAYN[d.getDay()]}`;
+    cd="—"; cdl=""; pct=0; cls="gap"; stateText="No lab";
   }else{
-    name="Session complete"; range="Great work today. See you next Saturday.";
+    name="Session complete"; range="Great work today. See you next time.";
     cd="00:00"; cdl="nothing left on the clock"; pct=100; cls="gap"; stateText="Finished";
   }
   $("blockName").textContent=name; $("blockRange").textContent=range;
@@ -474,12 +545,12 @@ function tick(){
     if(lastStateKey){ const m=$("clockModule"); m.classList.remove("pulse"); void m.offsetWidth; m.classList.add("pulse"); }
     lastStateKey=key;
     document.querySelectorAll("#plan li").forEach(li=>{
-      const b = B.find(x=>x.i==li.dataset.i);
+      const b = B.find(x=>x.i==li.dataset.i); if(!b) return;
       li.className = sec>=b.e ? "done" : (sec>=b.s ? "now" : "");
     });
   }
   if(sec%30===0) document.querySelectorAll("#plan li").forEach(li=>{
-    const b = B.find(x=>x.i==li.dataset.i); li.className = sec>=b.e ? "done" : (sec>=b.s ? "now" : "");
+    const b = B.find(x=>x.i==li.dataset.i); if(!b) return; li.className = sec>=b.e ? "done" : (sec>=b.s ? "now" : "");
   });
 
   // rail robot
@@ -488,7 +559,7 @@ function tick(){
 
   // reminder banner
   let active=null;
-  S.reminders.forEach(r=>{ if(!r.t) return; const s=toMin(r.t)*60; if(sec>=s && sec<s+300 && (!active || s>active.s)) active={s,text:r.text}; });
+  reminders().forEach(r=>{ if(!r.t) return; const s=toMin(r.t)*60; if(sec>=s && sec<s+300 && (!active || s>active.s)) active={s,text:r.text}; });
   if(active){
     if($("reminderText").textContent!==active.text) $("reminderText").textContent=active.text;
     $("reminder").hidden=false;
@@ -590,40 +661,83 @@ function openDrawer(){ fillDrawer(); $("drawer").hidden=false; $("doneBtn").focu
 function closeDrawer(){ $("drawer").hidden=true; $("pinOk").textContent=""; }
 $("doneBtn").addEventListener("click", closeDrawer);
 
+function schedOpts(sel, withOff){
+  return Object.entries(S.schedules).map(([k,v])=>`<option value="${k}" ${k===sel?"selected":""}>${esc(v.label)} schedule</option>`).join("")
+    + (withOff ? `<option value="off" ${sel==="off"?"selected":""}>No lab</option>` : "");
+}
 function fillDrawer(){
   $("sTitle").value=S.title;
-  $("blocksEd").innerHTML = S.blocks.map((b,i)=>`<div class="row"><input type="text" class="grow" data-b="${i}" data-f="name" value="${esc(b.name)}" aria-label="Block ${i+1} name"><input type="time" data-b="${i}" data-f="start" value="${b.start}" aria-label="Start"><span>to</span><input type="time" data-b="${i}" data-f="end" value="${b.end}" aria-label="End"></div>`).join("");
-  renderRemEd();
+  renderDaysEd();
+  if(!S.schedules[editSched]) editSched="wk";
+  const tk=todayKey(); if(tk!=="off") editSched=tk;
+  $("editSched").innerHTML=schedOpts(editSched,false);
+  renderBlocksEd(); renderRemEd(); $("blocksErr").textContent="";
   $("goalsOn").checked=S.goalsOn; $("goalsTxt").value=S.goals;
   $("sndOn").checked=S.sound.on; $("vol").value=S.sound.volume;
   const opts = sel => Object.entries(STYLES).map(([k,v])=>`<option value="${k}" ${k===sel?"selected":""}>${v.label}</option>`).join("");
   $("bellStyle").innerHTML=opts(S.sound.bellStyle); $("remStyle").innerHTML=opts(S.sound.remStyle);
   $("theme").value=S.theme;
-  const d=now(); $("prevTime").value=`${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const d=now();
+  $("prevDay").innerHTML=[1,2,3,4,5,6,0].map(i=>`<option value="${i}" ${i===d.getDay()?"selected":""}>${DAYN[i]}</option>`).join("");
+  $("prevTime").value=`${pad(d.getHours())}:${pad(d.getMinutes())}`;
   $("fsBtn").textContent = document.fullscreenElement ? "Exit full screen" : "Enter full screen";
 }
-function renderRemEd(){
-  $("remEd").innerHTML = S.reminders.map((r,i)=>`<div class="row"><input type="time" data-r="${i}" data-f="t" value="${r.t}" aria-label="Reminder time"><input type="text" class="grow" data-r="${i}" data-f="text" value="${esc(r.text)}" aria-label="Reminder text"><button class="btn x" data-del="${i}" aria-label="Delete reminder">✕</button></div>`).join("");
+function renderDaysEd(){
+  $("daysEd").innerHTML=[1,2,3,4,5,6,0].map(i=>`<div class="row"><label for="day${i}" style="width:7.5em">${DAYN[i]}</label><select id="day${i}" data-day="${i}">${schedOpts(S.days[i],true)}</select></div>`).join("");
 }
-$("sTitle").addEventListener("input", e=>{ S.title=e.target.value||"Saturday Robotics Lab"; save(); $("title").textContent=S.title; document.title=S.title; });
+function curRem(){ return S.schedules[editSched].reminders; }
+function renderBlocksEd(){
+  $("blocksEd").innerHTML = S.schedules[editSched].blocks.map((b,i)=>`<div class="row"><input type="text" class="grow" data-b="${i}" data-f="name" value="${esc(b.name)}" aria-label="Block name" style="min-width:8em"><select data-b="${i}" data-f="type" aria-label="Block type"><option value="work" ${b.type!=="lunch"?"selected":""}>Work</option><option value="lunch" ${b.type==="lunch"?"selected":""}>Break</option></select><input type="time" data-b="${i}" data-f="start" value="${b.start}" aria-label="Start"><span>to</span><input type="time" data-b="${i}" data-f="end" value="${b.end}" aria-label="End"><button class="btn x" data-bdel="${i}" aria-label="Delete block">✕</button></div>`).join("");
+}
+function renderRemEd(){
+  $("remEd").innerHTML = curRem().map((r,i)=>`<div class="row"><input type="time" data-r="${i}" data-f="t" value="${r.t}" aria-label="Reminder time"><input type="text" class="grow" data-r="${i}" data-f="text" value="${esc(r.text)}" aria-label="Reminder text"><button class="btn x" data-del="${i}" aria-label="Delete reminder">✕</button></div>`).join("");
+}
+function blockProblem(list){
+  const bad = list.find(b=>!b.start||!b.end||toMin(b.end)<=toMin(b.start));
+  if(bad) return `"${bad.name||"Block"}" needs an end time after its start time.`;
+  const sorted=[...list].sort((a,b)=>toMin(a.start)-toMin(b.start));
+  for(let i=1;i<sorted.length;i++) if(toMin(sorted[i].start)<toMin(sorted[i-1].end)) return `"${sorted[i].name||"Block"}" overlaps "${sorted[i-1].name||"Block"}".`;
+  return "";
+}
+function commitBlocks(list){
+  const err=blockProblem(list); $("blocksErr").textContent=err; if(err) return false;
+  S.schedules[editSched].blocks=list.sort((a,b)=>toMin(a.start)-toMin(b.start)); save(); renderBlocksEd(); lastDayKey=""; tick(); return true;
+}
+function afterRemChange(){ save(); renderRemEd(); lastDayKey=""; tick(); }
+$("sTitle").addEventListener("input", e=>{ S.title=e.target.value||"Robotics Lab"; save(); $("title").textContent=S.title; document.title=S.title; });
+$("daysEd").addEventListener("change", e=>{ const i=e.target.dataset.day; if(i===undefined) return; S.days[i]=e.target.value; save(); lastDayKey=""; tick(); });
+$("editSched").addEventListener("change", e=>{ editSched=e.target.value; $("blocksErr").textContent=""; renderBlocksEd(); renderRemEd(); });
 $("blocksEd").addEventListener("change", e=>{
   const i=e.target.dataset.b, f=e.target.dataset.f; if(i===undefined) return;
-  const copy = structuredClone(S.blocks); copy[i][f]=e.target.value;
-  const bad = copy.find(b=>!b.start||!b.end||toMin(b.end)<=toMin(b.start));
-  if(bad){ $("blocksErr").textContent=`"${bad.name}" needs an end time after its start time.`; return; }
-  $("blocksErr").textContent=""; S.blocks=copy; save(); renderStatic(); tick();
+  const copy=structuredClone(S.schedules[editSched].blocks); copy[i][f]=e.target.value;
+  if(f==="name"){ S.schedules[editSched].blocks[i].name=e.target.value; save(); lastDayKey=""; tick(); return; }
+  commitBlocks(copy);
+});
+$("blocksEd").addEventListener("click", e=>{
+  const i=e.target.closest("[data-bdel]")?.dataset.bdel; if(i===undefined) return;
+  const list=S.schedules[editSched].blocks;
+  if(list.length===1){ $("blocksErr").textContent="A schedule needs at least one block. To skip a day, set it to No lab above."; return; }
+  const copy=structuredClone(list); copy.splice(i,1); commitBlocks(copy);
+});
+$("addBlock").addEventListener("click", ()=>{
+  const list=S.schedules[editSched].blocks, last=list[list.length-1];
+  const st=last?toMin(last.end):15*60, en=Math.min(st+60, 23*60+59);
+  if(en<=st){ $("blocksErr").textContent="There's no room after the last block. Shorten a block first."; return; }
+  const hm=m=>`${pad(Math.floor(m/60))}:${pad(m%60)}`;
+  const copy=structuredClone(list); copy.push({name:"Work session", start:hm(st), end:hm(en), type:"work"});
+  if(commitBlocks(copy)){ const rows=$("blocksEd").querySelectorAll(".row"); rows[rows.length-1].querySelector("input").focus(); }
 });
 $("remEd").addEventListener("change", e=>{
   const i=e.target.dataset.r; if(i===undefined) return;
-  S.reminders[i][e.target.dataset.f]=e.target.value;
-  S.reminders.sort((a,b)=>(a.t||"99").localeCompare(b.t||"99")); save(); renderRemEd(); renderStatic(); tick();
+  curRem()[i][e.target.dataset.f]=e.target.value;
+  curRem().sort((a,b)=>(a.t||"99").localeCompare(b.t||"99")); afterRemChange();
 });
 $("remEd").addEventListener("click", e=>{
   const i=e.target.closest("[data-del]")?.dataset.del; if(i===undefined) return;
-  S.reminders.splice(i,1); save(); renderRemEd(); renderStatic(); tick();
+  curRem().splice(i,1); afterRemChange();
 });
 $("addRem").addEventListener("click", ()=>{
-  S.reminders.push({t:"", text:""}); save(); renderRemEd();
+  curRem().push({t:"", text:""}); save(); renderRemEd();
   const rows=$("remEd").querySelectorAll(".row"); rows[rows.length-1].querySelector("input").focus();
 });
 $("goalsOn").addEventListener("change", e=>{ S.goalsOn=e.target.checked; save(); renderStatic(); tick(); });
@@ -641,7 +755,7 @@ $("bellFile").addEventListener("change", e=>{ if(e.target.files[0]) setCustom("b
 $("remFile").addEventListener("change", e=>{ if(e.target.files[0]) setCustom("remind", e.target.files[0]); e.target.value=""; });
 $("bellClear").addEventListener("click", ()=>setCustom("bell", null));
 $("remClear").addEventListener("click", ()=>setCustom("remind", null));
-$("theme").addEventListener("change", e=>{ S.theme=e.target.value; save(); renderStatic(); tick(); });
+$("theme").addEventListener("change", e=>{ S.theme=e.target.value; save(); lastDayKey=""; tick(); });
 $("fsBtn").addEventListener("click", async ()=>{
   try{ if(document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); }catch(e){}
   setTimeout(()=>{ $("fsBtn").textContent = document.fullscreenElement ? "Exit full screen" : "Enter full screen"; },200);
@@ -649,9 +763,10 @@ $("fsBtn").addEventListener("click", async ()=>{
 $("prevGo").addEventListener("click", ()=>{
   const v=$("prevTime").value; if(!v) return;
   const real=new Date(), target=new Date(real); const [h,m]=v.split(":").map(Number);
-  target.setHours(h,m,0,0); offsetMs = target - real; lastSec=null; $("previewChip").hidden=false; tick();
+  const wd=Number($("prevDay").value); target.setDate(real.getDate()+((wd-real.getDay()+7)%7));
+  target.setHours(h,m,0,0); offsetMs = target - real; lastSec=null; lastDayKey=""; $("previewChip").hidden=false; tick();
 });
-$("prevReset").addEventListener("click", ()=>{ offsetMs=0; lastSec=null; $("previewChip").hidden=true; tick(); });
+$("prevReset").addEventListener("click", ()=>{ offsetMs=0; lastSec=null; lastDayKey=""; $("previewChip").hidden=true; tick(); });
 $("savePin").addEventListener("click", ()=>{
   const v=$("newPin").value.trim();
   if(!/^\d{4}$/.test(v)){ $("pinOk").className="err-line"; $("pinOk").textContent="Use exactly 4 digits."; return; }
