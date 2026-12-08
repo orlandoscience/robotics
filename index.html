@@ -51,11 +51,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 
 /* header */
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px}
-.brand{display:flex;align-items:center;gap:clamp(10px,1.2vw,20px)}
+.brand{display:flex;align-items:center;gap:clamp(10px,1.2vw,20px);min-width:0;flex:1}
+.brand>div{min-width:0}
 .brand svg{width:clamp(40px,4vw,72px);height:auto;flex:none}
-.brand h1{margin:0;font-family:var(--display);font-weight:700;font-size:clamp(1.4rem,2.6vw,3.2rem);line-height:1;letter-spacing:.01em}
+.brand h1{margin:0;font-family:var(--display);font-weight:700;font-size:clamp(1.4rem,2.6vw,3.2rem);line-height:1.1;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand p{margin:.25em 0 0;font-family:var(--cond);font-weight:500;color:var(--muted);font-size:clamp(.95rem,1.3vw,1.6rem)}
-.top-right{display:flex;gap:10px;align-items:center}
+.top-right{display:flex;gap:10px;align-items:center;flex:none}
 .chip{font-family:var(--cond);font-weight:600;font-size:clamp(.95rem,1.3vw,1.6rem);padding:.35em .9em;border-radius:6px;background:var(--card);border:2px solid var(--line);white-space:nowrap}
 .chip.preview{background:var(--hazard);border-color:var(--hazard);color:#1D2733}
 .state-chip{display:flex;align-items:center;gap:.5em}
@@ -375,6 +376,7 @@ function load(){
       const out = Object.assign(base, d, {sound:Object.assign({}, DEFAULTS.sound, d.sound||{})});
       if(!out.schedules || !out.schedules.sat || !out.schedules.wk) out.schedules = structuredClone(DEFAULTS.schedules);
       if(!Array.isArray(out.days) || out.days.length!==7) out.days = DEFAULTS.days.slice();
+      out.title = /^\s*(https?:\/\/|www\.)/i.test(out.title||"") ? "Robotics Lab" : out.title;
       return out;
     }
     const old = localStorage.getItem(OLD_KEY);
@@ -382,7 +384,7 @@ function load(){
       const d = JSON.parse(old);
       ["pin","goalsOn","goals","theme"].forEach(k=>{ if(d[k]!==undefined) base[k]=d[k]; });
       base.sound = Object.assign({}, DEFAULTS.sound, d.sound||{});
-      if(d.title && d.title!=="Saturday Robotics Lab") base.title=d.title;
+      if(d.title && d.title!=="Saturday Robotics Lab" && !/^\s*(https?:\/\/|www\.)/i.test(d.title)) base.title=d.title;
       if(Array.isArray(d.blocks) && d.blocks.length) base.schedules.sat.blocks=d.blocks;
       if(Array.isArray(d.reminders)) base.schedules.sat.reminders=d.reminders;
     }
@@ -398,6 +400,7 @@ const fmt12 = min => { const h=Math.floor(min/60)%24, m=min%60; return `${h%12||
 const ap = min => (Math.floor(min/60)%24) < 12 ? "AM" : "PM";
 const esc = s => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const now = () => new Date(Date.now()+offsetMs);
+const cleanTitle = t => (typeof t==="string" && t.trim() && !/^\s*(https?:\/\/|www\.)/i.test(t) && !/\.(com|org|net|edu|io)\//i.test(t)) ? t.trim() : "Robotics Lab";
 function setMono(el, str){
   if(el.dataset.v===str) return; el.dataset.v=str;
   el.classList.add("mono");
@@ -461,7 +464,7 @@ function fmtCd(sec){
 function renderStatic(){
   document.documentElement.dataset.theme = S.theme==="auto" ? "" : S.theme;
   if(S.theme==="auto") document.documentElement.removeAttribute("data-theme");
-  $("title").textContent = S.title; document.title = S.title;
+  S.title = cleanTitle(S.title); $("title").textContent = S.title; document.title = S.title;
   const B = blocks(), sc = sched();
   $("planSub").textContent = sc ? `${sc.label} schedule` : "";
   if(!B.length){
@@ -704,7 +707,7 @@ function commitBlocks(list){
   S.schedules[editSched].blocks=list.sort((a,b)=>toMin(a.start)-toMin(b.start)); save(); renderBlocksEd(); lastDayKey=""; tick(); return true;
 }
 function afterRemChange(){ save(); renderRemEd(); lastDayKey=""; tick(); }
-$("sTitle").addEventListener("input", e=>{ S.title=e.target.value||"Robotics Lab"; save(); $("title").textContent=S.title; document.title=S.title; });
+$("sTitle").addEventListener("input", e=>{ S.title=cleanTitle(e.target.value); save(); $("title").textContent=S.title; document.title=S.title; });
 $("daysEd").addEventListener("change", e=>{ const i=e.target.dataset.day; if(i===undefined) return; S.days[i]=e.target.value; save(); lastDayKey=""; tick(); });
 $("editSched").addEventListener("change", e=>{ editSched=e.target.value; $("blocksErr").textContent=""; renderBlocksEd(); renderRemEd(); });
 $("blocksEd").addEventListener("change", e=>{
