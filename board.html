@@ -47,7 +47,7 @@ body{
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 
-.app{height:100%;display:flex;flex-direction:column;padding:clamp(12px,2vw,36px);padding-bottom:calc(clamp(12px,2vw,36px) + 48px);gap:clamp(10px,1.6vw,28px)}
+.app{height:100%;display:flex;flex-direction:column;padding:clamp(12px,2vw,36px);gap:clamp(10px,1.6vw,28px)}
 
 /* header */
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px}
@@ -103,7 +103,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .goals b{font-family:var(--cond);font-weight:600}
 
 /* rail */
-.rail-wrap{grid-area:rail;min-width:0}
+.rail-wrap{grid-area:rail;min-width:0;padding-bottom:clamp(96px,11vh,130px)}
 .reminder{display:flex;align-items:stretch;background:var(--field);border:2px solid var(--ink);border-radius:8px;overflow:hidden;animation:slide .5s ease-out}
 @keyframes slide{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
 .stripe{flex:none;width:clamp(28px,3vw,56px);background:repeating-linear-gradient(-45deg,var(--hazard) 0 12px,#1D2733 12px 24px)}
@@ -119,7 +119,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .notch{position:absolute;top:calc(60% + clamp(14px,1.8vh,22px));width:30px;height:24px;transform:translateX(-50%);background:none;border:0;padding:0;cursor:pointer;z-index:2}
 .notch::after{content:"";position:absolute;left:50%;top:2px;transform:translateX(-50%);border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:12px solid var(--hazard)}
 .notch:hover::after,.notch.on::after{border-bottom-color:var(--ink)}
-.tip{position:fixed;z-index:25;max-width:min(420px,calc(100vw - 32px));background:var(--ink);color:var(--chassis);font-family:var(--cond);font-weight:500;font-size:clamp(1rem,1.2vw,1.4rem);line-height:1.3;padding:.55em .8em;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none}
+.tip{position:fixed;z-index:25;max-width:min(680px,calc(100vw - 32px));background:var(--ink);color:var(--chassis);font-family:var(--cond);font-weight:500;font-size:clamp(1rem,1.2vw,1.4rem);line-height:1.3;padding:.55em .8em;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none}
 .tip b{font-weight:700}
 .drawer input.lbl{width:8.5em}
 .bot{position:absolute;bottom:calc(40% + 2px);width:var(--botw);transition:left 1s linear;z-index:1;cursor:pointer;border-radius:8px}
@@ -635,7 +635,8 @@ function showTip(btn){
   tip.hidden=false;
   const r=btn.getBoundingClientRect(), w=tip.offsetWidth, h=tip.offsetHeight;
   tip.style.left = Math.min(Math.max(8, r.left+r.width/2-w/2), innerWidth-w-8)+"px";
-  tip.style.top = (r.bottom+h+8 <= innerHeight-8 ? r.bottom+6 : Math.max(8, r.top-h-8))+"px";
+  const labelsBottom = Math.max(r.bottom, ...[...document.querySelectorAll("#rail .tick")].map(t=>t.getBoundingClientRect().bottom));
+  tip.style.top = Math.min(labelsBottom+8, innerHeight-h-8)+"px";
   document.querySelectorAll(".notch.on").forEach(n=>n.classList.remove("on")); btn.classList.add("on");
 }
 function hideTip(){ $("tip").hidden=true; tipPinned=null; document.querySelectorAll(".notch.on").forEach(n=>n.classList.remove("on")); }
