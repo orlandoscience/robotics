@@ -108,20 +108,23 @@ button,input,select,textarea{font:inherit;color:inherit}
 @keyframes slide{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
 .stripe{flex:none;width:clamp(28px,3vw,56px);background:repeating-linear-gradient(-45deg,var(--hazard) 0 12px,#1D2733 12px 24px)}
 #reminderText{margin:0;padding:.55em .9em;font-family:var(--cond);font-weight:600;font-size:clamp(1.1rem,2.1vw,2.6rem);line-height:1.2}
-.rail{position:relative;height:clamp(84px,11vh,140px)}
-.track{position:absolute;left:0;right:0;top:46%;height:clamp(14px,1.8vh,22px);background:var(--chassis-2);border:2px solid var(--line);border-radius:3px}
+.rail{--botw:clamp(40px,4vw,70px);position:relative;height:clamp(140px,18vh,210px)}
+.track{position:absolute;left:0;right:0;top:66%;height:clamp(14px,1.8vh,22px);background:var(--chassis-2);border:2px solid var(--line);border-radius:3px}
 .seg{position:absolute;top:0;bottom:0;background:var(--work);opacity:.85}
 .seg.lunch{background:var(--lunch)}
-.tick{position:absolute;top:calc(46% + clamp(14px,1.8vh,22px) + 6px);transform:translateX(-50%);font-family:var(--cond);font-weight:600;font-size:clamp(.85rem,1.2vw,1.5rem);color:var(--muted);white-space:nowrap}
+.tick{position:absolute;top:calc(66% + clamp(14px,1.8vh,22px) + 6px);transform:translateX(-50%);font-family:var(--cond);font-weight:600;font-size:clamp(.85rem,1.2vw,1.5rem);color:var(--muted);white-space:nowrap}
 .tick::before{content:"";position:absolute;left:50%;top:-8px;width:2px;height:6px;background:var(--line)}
 .tick.first{transform:none}.tick.first::before{left:0}
 .tick.last{transform:translateX(-100%)}.tick.last::before{left:auto;right:0}
-.notch{position:absolute;top:calc(46% - 26px);width:30px;height:26px;transform:translateX(-50%);background:none;border:0;padding:0;cursor:pointer;z-index:2}
+.notch{position:absolute;top:calc(66% - 26px);width:30px;height:26px;transform:translateX(-50%);background:none;border:0;padding:0;cursor:pointer;z-index:2}
 .notch::after{content:"";position:absolute;left:50%;bottom:3px;transform:translateX(-50%);border-left:8px solid transparent;border-right:8px solid transparent;border-top:12px solid var(--hazard)}
 .notch:hover::after,.notch.on::after{border-top-color:var(--ink)}
 .tip{position:fixed;z-index:25;max-width:min(420px,calc(100vw - 32px));background:var(--ink);color:var(--chassis);font-family:var(--cond);font-weight:500;font-size:clamp(1rem,1.2vw,1.4rem);line-height:1.3;padding:.55em .8em;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none}
 .tip b{font-weight:700}
-.bot{--botw:clamp(40px,4vw,70px);position:absolute;bottom:calc(54% + 2px);width:var(--botw);transition:left 1s linear;pointer-events:none;z-index:1}
+.drawer input.lbl{width:8.5em}
+.bot{position:absolute;bottom:calc(34% + 2px);width:var(--botw);transition:left 1s linear;z-index:1;cursor:pointer;border-radius:8px}
+.bot-sign{position:absolute;bottom:calc(34% + 12px + var(--botw)*.87);z-index:3;background:var(--ink);color:var(--chassis);font-family:var(--cond);font-weight:600;font-size:clamp(1rem,1.5vw,1.9rem);line-height:1;padding:.4em .7em;border-radius:8px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.2);pointer-events:none;transition:left 1s linear}
+.bot-sign::after{content:"";position:absolute;top:100%;left:var(--ax,50%);transform:translateX(-50%);border-left:8px solid transparent;border-right:8px solid transparent;border-top:9px solid var(--ink)}
 .bot svg{width:100%;height:auto;display:block}
 
 /* controls */
@@ -265,7 +268,7 @@ button,input,select,textarea{font:inherit;color:inherit}
       <p class="err-line" id="blocksErr"></p>
       <button class="btn ghost" id="addBlock">Add block</button>
       <h3 style="margin-top:16px">Reminders</h3>
-      <p class="hint">Each reminder shows on screen for 5 minutes and plays the reminder sound.</p>
+      <p class="hint">Each reminder shows on screen for 5 minutes and plays the reminder sound. The short label is used on the robot's sign, like "12:30 until Cleanup".</p>
       <div id="remEd"></div>
       <button class="btn ghost" id="addRem">Add reminder</button>
     </section>
@@ -296,6 +299,8 @@ button,input,select,textarea{font:inherit;color:inherit}
         <select id="theme"><option value="auto">Match the device</option><option value="light">Light aluminum</option><option value="dark">Dark graphite</option></select></div>
       <div class="row"><label for="cdFmt">Countdown format</label>
         <select id="cdFmt"><option value="ms">MM:SS (80:15)</option><option value="hms">H:MM:SS (1:20:15)</option></select></div>
+      <div class="row"><label for="signMode">Sign above the robot</label>
+        <select id="signMode"><option value="tap">Show when the robot is tapped</option><option value="always">Always show</option><option value="off">Off</option></select></div>
       <button class="btn ghost" id="fsBtn">Enter full screen</button>
     </section>
 
@@ -330,6 +335,8 @@ const DEFAULTS = {
   pin:"1234",
   pinOn:true,
   autoUpdate:true,
+  signMode:"tap",
+  rev:3,
   cdFormat:"ms",
   title:"Robotics Lab",
   schedules:{
@@ -340,20 +347,20 @@ const DEFAULTS = {
         {name:"Build session 2", start:"13:00", end:"15:00", type:"work"}
       ],
       reminders:[
-        {t:"11:00", text:"Halfway check-in: save your code and note what your team finished."},
-        {t:"11:50", text:"10 minutes to lunch. Find a stopping point and unplug robot batteries."},
-        {t:"12:55", text:"Lunch ends in 5 minutes. Clean up and head back to your build station."},
-        {t:"14:00", text:"One hour left. Put spare batteries on the chargers."},
-        {t:"14:45", text:"Cleanup time. Tools back on the wall, robots on the shelf, batteries charging."}
+        {t:"11:00", label:"Check-in", text:"Halfway check-in: save your code and note what your team finished."},
+        {t:"11:50", label:"Lunch prep", text:"10 minutes to lunch. Find a stopping point and unplug robot batteries."},
+        {t:"12:55", label:"Back from lunch", text:"Lunch ends in 5 minutes. Clean up and head back to your build station."},
+        {t:"14:00", label:"Batteries", text:"One hour left. Put spare batteries on the chargers."},
+        {t:"14:45", label:"Cleanup", text:"Cleanup time. Tools back on the wall, robots on the shelf, batteries charging."}
       ]},
     wk:{label:"Weekday",
       blocks:[
         {name:"Lab session", start:"15:30", end:"18:00", type:"work"}
       ],
       reminders:[
-        {t:"16:45", text:"Halfway check-in: save your code and note what your team finished."},
-        {t:"17:30", text:"30 minutes left. Put spare batteries on the chargers."},
-        {t:"17:45", text:"Cleanup time. Tools back on the wall, robots on the shelf, batteries charging."}
+        {t:"16:00", label:"Club start", text:"Club is starting. Find your team and get your robot out."},
+        {t:"17:00", label:"Check-in", text:"Halfway check-in: save your code and note what your team finished."},
+        {t:"17:45", label:"Cleanup", text:"Cleanup time. Tools back on the wall, robots on the shelf, batteries charging."}
       ]}
   },
   days:["wk","wk","wk","wk","wk","wk","sat"],
@@ -379,6 +386,8 @@ function load(){
       if(!out.schedules || !out.schedules.sat || !out.schedules.wk) out.schedules = structuredClone(DEFAULTS.schedules);
       if(!Array.isArray(out.days) || out.days.length!==7) out.days = DEFAULTS.days.slice();
       out.title = /^\s*(https?:\/\/|www\.)/i.test(out.title||"") ? "Robotics Lab" : out.title;
+      out.rev = d.rev || 0;
+      migrate(out);
       return out;
     }
     const old = localStorage.getItem(OLD_KEY);
@@ -389,9 +398,29 @@ function load(){
       if(d.title && d.title!=="Saturday Robotics Lab" && !/^\s*(https?:\/\/|www\.)/i.test(d.title)) base.title=d.title;
       if(Array.isArray(d.blocks) && d.blocks.length) base.schedules.sat.blocks=d.blocks;
       if(Array.isArray(d.reminders)) base.schedules.sat.reminders=d.reminders;
+      base.rev=0; migrate(base);
     }
   }catch(e){}
   return base;
+}
+// Bring older saved settings up to date: give reminders short labels, and
+// switch the weekday reminders to 4:00 / 5:00 / 5:45 if they were never edited.
+function guessLabel(r, key){
+  const def = (DEFAULTS.schedules[key]||{reminders:[]}).reminders.find(x=>x.t===r.t && x.text===r.text);
+  if(def) return def.label;
+  const m = {"16:45":"Check-in","17:30":"Batteries"}[r.t];
+  if(key==="wk" && m) return m;
+  const first = String(r.text||"Reminder").split(/[:.!]/)[0].trim().split(/\s+/).slice(0,3).join(" ");
+  return first || "Reminder";
+}
+function migrate(o){
+  if((o.rev||0) >= 3) return;
+  const wk = o.schedules && o.schedules.wk;
+  const OLD_WK = [["16:45","Halfway check-in: save your code and note what your team finished."],["17:30","30 minutes left. Put spare batteries on the chargers."],["17:45","Cleanup time. Tools back on the wall, robots on the shelf, batteries charging."]];
+  if(wk && Array.isArray(wk.reminders) && wk.reminders.length===3 && wk.reminders.every((r,i)=>r.t===OLD_WK[i][0] && r.text===OLD_WK[i][1]))
+    wk.reminders = structuredClone(DEFAULTS.schedules.wk.reminders);
+  Object.entries(o.schedules||{}).forEach(([k,sc])=> (sc.reminders||[]).forEach(r=>{ if(!r.label) r.label = guessLabel(r,k); }));
+  o.rev = 3;
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
 
@@ -473,8 +502,9 @@ function renderStatic(){
   for(let h=Math.ceil(t0/3600)*3600; h<t1; h+=3600) if(edges.every(x=>Math.abs(x-h)>=1800)) hours.push(h);
   const ticks = [...new Set([...edges, ...hours])].sort((a,b)=>a-b);
   ticks.forEach((t,i)=> r += `<span class="tick ${i===0?"first":""} ${i===ticks.length-1?"last":""}" style="left:${(t-t0)/span*100}%">${fmt12(t/60)}</span>`);
-  reminders().forEach(rm=>{ if(!rm.t) return; const s=toMin(rm.t)*60; if(s>=t0&&s<=t1){ const tip=`${fmt12(s/60)} ${ap(s/60)}: ${rm.text||"Reminder"}`; r += `<button type="button" class="notch" style="left:${(s-t0)/span*100}%" data-time="${fmt12(s/60)} ${ap(s/60)}" data-text="${esc(rm.text||"Reminder")}" aria-label="${esc(tip)}"></button>`; } });
-  r += `<div class="bot" id="bot" aria-hidden="true"><svg viewBox="0 0 60 52"><line x1="30" y1="10" x2="30" y2="3" stroke="var(--ink)" stroke-width="3"/><circle cx="30" cy="3" r="3" fill="#FFB000"/><rect x="8" y="10" width="44" height="28" rx="5" fill="var(--ink)"/><rect x="14" y="16" width="32" height="12" rx="3" fill="var(--module)"/><circle cx="23" cy="22" r="3" fill="#FFB000"/><circle cx="37" cy="22" r="3" fill="#FFB000"/><circle cx="18" cy="44" r="7" fill="var(--ink)"/><circle cx="18" cy="44" r="2.5" fill="var(--chassis)"/><circle cx="42" cy="44" r="7" fill="var(--ink)"/><circle cx="42" cy="44" r="2.5" fill="var(--chassis)"/></svg></div>`;
+  reminders().forEach(rm=>{ if(!rm.t) return; const s=toMin(rm.t)*60; if(s>=t0&&s<=t1){ const tip=`${fmt12(s/60)} ${ap(s/60)}: ${rm.text||"Reminder"}`; r += `<button type="button" class="notch" style="left:${(s-t0)/span*100}%" data-time="${fmt12(s/60)} ${ap(s/60)}${rm.label?" "+esc(rm.label):""}" data-text="${esc(rm.text||"Reminder")}" aria-label="${esc(tip)}"></button>`; } });
+  r += `<div class="bot-sign" id="botSign" hidden aria-live="polite"></div>`;
+  r += `<div class="bot" id="bot" role="button" tabindex="0" aria-label="Show what's next"><svg viewBox="0 0 60 52"><line x1="30" y1="10" x2="30" y2="3" stroke="var(--ink)" stroke-width="3"/><circle cx="30" cy="3" r="3" fill="#FFB000"/><rect x="8" y="10" width="44" height="28" rx="5" fill="var(--ink)"/><rect x="14" y="16" width="32" height="12" rx="3" fill="var(--module)"/><circle cx="23" cy="22" r="3" fill="#FFB000"/><circle cx="37" cy="22" r="3" fill="#FFB000"/><circle cx="18" cy="44" r="7" fill="var(--ink)"/><circle cx="18" cy="44" r="2.5" fill="var(--chassis)"/><circle cx="42" cy="44" r="7" fill="var(--ink)"/><circle cx="42" cy="44" r="2.5" fill="var(--chassis)"/></svg></div>`;
   $("rail").innerHTML = r; hideTip();
   renderGoals();
   lastStateKey = "";
@@ -543,6 +573,7 @@ function tick(){
   // rail robot: whole day only
   const bp = Math.min(1,Math.max(0,(sec-t0)/(t1-t0)));
   const bot=$("bot"); if(bot) bot.style.left = `calc(${bp*100}% - ${bp.toFixed(4)} * var(--botw))`;
+  updateSign(sec, B, bp);
 
   // reminder banner
   let active=null;
@@ -560,11 +591,47 @@ function tick(){
   lastSec = sec;
 }
 
+/* ---------- sign above the robot: countdown to the next thing ---------- */
+let signUntil=0;
+function nextEvent(sec, B){
+  if(!B.length) return null;
+  const t0=B[0].s, t1=B[B.length-1].e;
+  if(sec<t0) return {at:t0, name:"Lab starts"};
+  if(sec>=t1) return null;
+  const ev=[];
+  B.forEach((b,i)=>{ if(i>0 && b.s>sec) ev.push({at:b.s, name:b.name, rank:0}); });
+  ev.push({at:t1, name:"Lab ends", rank:0});
+  reminders().forEach(r=>{ if(!r.t) return; const s=toMin(r.t)*60; if(s>sec && s<=t1) ev.push({at:s, name:r.label||guessLabel(r,todayKey()), rank:1}); });
+  ev.sort((a,b)=>a.at-b.at || a.rank-b.rank);
+  return ev[0];
+}
+function updateSign(sec, B, bp){
+  const sign=$("botSign"); if(!sign) return;
+  const mode=S.signMode||"tap";
+  const show = mode==="always" || (mode==="tap" && performance.now()<signUntil);
+  const ne = show ? nextEvent(sec, B) : null;
+  if(!ne){ if(!sign.hidden) sign.hidden=true; return; }
+  setMono(sign, `${fmtCd(ne.at-sec)} until ${ne.name}`);
+  sign.hidden=false;
+  const rail=$("rail"), rw=rail.clientWidth, bw=$("bot").offsetWidth, sw=sign.offsetWidth;
+  const cx = bp*(rw-bw) + bw/2;
+  const left = Math.min(Math.max(0, cx - sw/2), Math.max(0, rw - sw));
+  sign.style.left = left+"px";
+  sign.style.setProperty("--ax", Math.min(Math.max(12, cx-left), sw-12)+"px");
+}
+function tapRobot(){
+  if((S.signMode||"tap")!=="tap") return;
+  signUntil = performance.now()<signUntil ? 0 : performance.now()+10000;
+  tick();
+}
+$("rail").addEventListener("click", e=>{ if(e.target.closest(".bot")) tapRobot(); });
+$("rail").addEventListener("keydown", e=>{ if(e.target.closest(".bot") && (e.key==="Enter"||e.key===" ")){ e.preventDefault(); tapRobot(); } });
+
 /* ---------- reminder tooltips on the track ---------- */
 let tipPinned=null;
 function showTip(btn){
   const tip=$("tip");
-  tip.innerHTML=`<b>${esc(btn.dataset.time)}</b> ${esc(btn.dataset.text)}`;
+  tip.innerHTML=`<b>${esc(btn.dataset.time)}:</b> ${esc(btn.dataset.text)}`;
   tip.hidden=false;
   const r=btn.getBoundingClientRect(), w=tip.offsetWidth, h=tip.offsetHeight;
   tip.style.left = Math.min(Math.max(8, r.left+r.width/2-w/2), innerWidth-w-8)+"px";
@@ -667,7 +734,7 @@ document.addEventListener("keydown", e=>{
   if(!$("pinPanel").hidden && /^[0-9]$/.test(e.key)){ $("keys").querySelector(`[data-k="${e.key}"]`).click(); }
   if(!$("pinPanel").hidden && e.key==="Backspace"){ $("keys").querySelector(`[data-k="⌫"]`).click(); }
 });
-let lastGearTap=0, gearHintT=null, gearHideT=null;
+let lastGearTap=-Infinity, gearHintT=null, gearHideT=null;
 function openSettings(){
   if(S.pinOn===false){ openDrawer(); return; }
   const p=$("pinPanel"); p.hidden=false; entry=""; dots();
@@ -678,7 +745,7 @@ $("gearBtn").addEventListener("click", ()=>{
   if(!$("pinPanel").hidden){ $("pinPanel").hidden=true; return; }
   const t=performance.now();
   clearTimeout(gearHintT); clearTimeout(gearHideT); $("gearHint").hidden=true;
-  if(t-lastGearTap<=400){ lastGearTap=0; openSettings(); return; }
+  if(t-lastGearTap<=400){ lastGearTap=-Infinity; openSettings(); return; }
   lastGearTap=t;
   gearHintT=setTimeout(()=>{ $("gearHint").hidden=false; gearHideT=setTimeout(()=>{ $("gearHint").hidden=true; },1800); },420);
 });
@@ -706,6 +773,7 @@ function fillDrawer(){
   $("theme").value=S.theme;
   $("cdFmt").value=S.cdFormat==="hms"?"hms":"ms";
   $("pinOn").checked=S.pinOn!==false;
+  $("signMode").value=S.signMode||"tap";
   const d=now();
   $("prevDay").innerHTML=[1,2,3,4,5,6,0].map(i=>`<option value="${i}" ${i===d.getDay()?"selected":""}>${DAYN[i]}</option>`).join("");
   $("prevTime").value=`${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -721,7 +789,7 @@ function renderBlocksEd(){
   $("blocksEd").innerHTML = S.schedules[editSched].blocks.map((b,i)=>`<div class="row"><input type="text" class="grow" data-b="${i}" data-f="name" value="${esc(b.name)}" aria-label="Block name" style="min-width:8em"><select data-b="${i}" data-f="type" aria-label="Block type"><option value="work" ${b.type!=="lunch"?"selected":""}>Work</option><option value="lunch" ${b.type==="lunch"?"selected":""}>Break</option></select><input type="time" data-b="${i}" data-f="start" value="${b.start}" aria-label="Start"><span>to</span><input type="time" data-b="${i}" data-f="end" value="${b.end}" aria-label="End"><button class="btn x" data-bdel="${i}" aria-label="Delete block">✕</button></div>`).join("");
 }
 function renderRemEd(){
-  $("remEd").innerHTML = curRem().map((r,i)=>`<div class="row"><input type="time" data-r="${i}" data-f="t" value="${r.t}" aria-label="Reminder time"><input type="text" class="grow" data-r="${i}" data-f="text" value="${esc(r.text)}" aria-label="Reminder text"><button class="btn x" data-del="${i}" aria-label="Delete reminder">✕</button></div>`).join("");
+  $("remEd").innerHTML = curRem().map((r,i)=>`<div class="row"><input type="time" data-r="${i}" data-f="t" value="${r.t}" aria-label="Reminder time"><input type="text" class="lbl" data-r="${i}" data-f="label" value="${esc(r.label||"")}" placeholder="Short label" maxlength="20" aria-label="Short label"><input type="text" class="grow" data-r="${i}" data-f="text" value="${esc(r.text)}" aria-label="Reminder text"><button class="btn x" data-del="${i}" aria-label="Delete reminder">✕</button></div>`).join("");
 }
 function blockProblem(list){
   const bad = list.find(b=>!b.start||!b.end||toMin(b.end)<=toMin(b.start));
@@ -768,7 +836,7 @@ $("remEd").addEventListener("click", e=>{
   curRem().splice(i,1); afterRemChange();
 });
 $("addRem").addEventListener("click", ()=>{
-  curRem().push({t:"", text:""}); save(); renderRemEd();
+  curRem().push({t:"", label:"", text:""}); save(); renderRemEd();
   const rows=$("remEd").querySelectorAll(".row"); rows[rows.length-1].querySelector("input").focus();
 });
 $("goalsOn").addEventListener("change", e=>{ S.goalsOn=e.target.checked; save(); renderStatic(); tick(); });
@@ -805,6 +873,7 @@ $("prevGo").addEventListener("click", ()=>{
 $("prevReset").addEventListener("click", ()=>{ offsetMs=0; lastSec=null; lastDayKey=""; $("previewChip").hidden=true; tick(); });
 $("cdFmt").addEventListener("change", e=>{ S.cdFormat=e.target.value; save(); lastDayKey=""; tick(); });
 $("pinOn").addEventListener("change", e=>{ S.pinOn=e.target.checked; save(); });
+$("signMode").addEventListener("change", e=>{ S.signMode=e.target.value; signUntil=0; save(); tick(); });
 $("autoUpd").addEventListener("change", e=>{ S.autoUpdate=e.target.checked; save(); if(SHELL && S.autoUpdate) SHELL.checkNow(); });
 $("savePin").addEventListener("click", ()=>{
   const v=$("newPin").value.trim();

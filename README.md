@@ -12,9 +12,9 @@ The board picks the schedule by day of the week and switches automatically at mi
 
 | Time | Block |
 |---|---|
-| 3:30 – 6:00 | Lab session |
+| 3:30 – 6:00 | Lab session (students start arriving at 3:30) |
 
-Reminders: 4:45 halfway check-in, 5:30 batteries on chargers, 5:45 cleanup.
+Reminders: 4:00 Club start, 5:00 Check-in, 5:45 Cleanup.
 
 **Saturday schedule**
 
@@ -24,15 +24,15 @@ Reminders: 4:45 halfway check-in, 5:30 batteries on chargers, 5:45 cleanup.
 | 12:00 – 1:00 | Lunch |
 | 1:00 – 3:00 | Build session 2 |
 
-Reminders: 11:00 halfway check-in, 11:50 ten minutes to lunch, 12:55 lunch ends in five minutes,
-2:00 batteries on chargers, 2:45 cleanup.
+Reminders: 11:00 Check-in, 11:50 Lunch prep, 12:55 Back from lunch, 2:00 Batteries, 2:45 Cleanup.
 
 ## What the board shows
 
 - A large countdown to the end of the lab day (or to the start, before lab), with the day's start and end times
 - The current time with seconds in the top right, next to the status chip
 - Today's plan, with a progress bar and time left for each block
-- A robot that drives along the whole day's track; hover or tap a yellow triangle to see that reminder
+- A robot that drives along the whole day's track. Tap the robot to see what's next, like "14:58 until Club start"
+- Hover or tap a yellow triangle to see that reminder
 - A bell at every block change, and a softer chime with an on-screen banner for each reminder
 
 ## Settings
@@ -40,10 +40,10 @@ Reminders: 11:00 halfway check-in, 11:50 ten minutes to lunch, 12:55 lunch ends 
 Tap the gear button (bottom-right corner) twice within 0.4 seconds. Default PIN: **1234**.
 
 - Which schedule runs each day, or "No lab"
-- Edit each schedule: add, remove or retime blocks (work or break) and reminders
+- Edit each schedule: add, remove or retime blocks (work or break) and reminders (time, short label, banner text)
 - Today's goals panel (one goal per line, `Team name: goal` bolds the team)
 - Sound on/off, volume, four built-in sounds, or upload your own audio files
-- Theme, countdown format (MM:SS or H:MM:SS), full screen
+- Theme, countdown format (MM:SS or H:MM:SS), sign above the robot (on tap, always, or off), full screen
 - Update automatically on/off
 - Preview any day and time to test bells and reminders
 - Ask for PIN on/off, change PIN
