@@ -1,0 +1,39 @@
+# After GitHub Pages publishes a new version of the board, send a message to
+# the ntfy.sh topic that the board (index.html) listens to, so open boards
+# refresh themselves within seconds.
+name: Notify board of update
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for GitHub Pages to publish this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 40); do
+            out=$(gh api "repos/${GITHUB_REPOSITORY}/pages/builds/latest" --jq '.status + " " + .commit' 2>/dev/null || true)
+            echo "Pages build: ${out:-unknown}"
+            if [ "$out" = "built ${GITHUB_SHA}" ]; then
+              echo "Published."
+              sleep 10
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "Did not see the Pages build finish; sending the message anyway."
+
+      - name: Tell open boards to refresh
+        run: |
+          curl -fsS -H "Title: Robotics board updated" \
+            -d "New version ${GITHUB_SHA::7}" \
+            https://ntfy.sh/orlandoscience-robotics-0bc051aeca3693f5d118

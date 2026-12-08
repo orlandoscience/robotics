@@ -27,24 +27,39 @@ Reminders: 4:45 halfway check-in, 5:30 batteries on chargers, 5:45 cleanup.
 Reminders: 11:00 halfway check-in, 11:50 ten minutes to lunch, 12:55 lunch ends in five minutes,
 2:00 batteries on chargers, 2:45 cleanup.
 
-## Features
+## What the board shows
 
-- Large seven-segment clock with fixed-width digits (nothing shifts as the time changes)
-- Countdown and progress bar for the current block
-- A robot that drives along the day's track, with hour marks and notches for each reminder
-- Bell at every block change, plus softer reminders with an on-screen banner
-- PIN-protected settings (gear button, bottom-right corner). Default PIN: **1234**
-  - Choose which schedule runs each day, or set a day to "No lab"
-  - Edit each schedule: add, remove or retime blocks (work or break) and reminders
-  - Today's goals panel (on/off, one goal per line, `Team name: goal` bolds the team)
-  - Sound on/off, volume, four built-in sounds, or upload your own audio files
-  - Light/dark theme, full screen, change PIN
-  - Preview any day and time to test bells and reminders
+- A large countdown to the end of the lab day (or to the start, before lab), with the day's start and end times
+- The current time with seconds in the top right, next to the status chip
+- Today's plan, with a progress bar and time left for each block
+- A robot that drives along the whole day's track; hover or tap a yellow triangle to see that reminder
+- A bell at every block change, and a softer chime with an on-screen banner for each reminder
+
+## Settings
+
+Tap the gear button (bottom-right corner) twice within 0.4 seconds. Default PIN: **1234**.
+
+- Which schedule runs each day, or "No lab"
+- Edit each schedule: add, remove or retime blocks (work or break) and reminders
+- Today's goals panel (one goal per line, `Team name: goal` bolds the team)
+- Sound on/off, volume, four built-in sounds, or upload your own audio files
+- Theme, countdown format (MM:SS or H:MM:SS), full screen
+- Update automatically on/off
+- Preview any day and time to test bells and reminders
+- Ask for PIN on/off, change PIN
+
+## Files
+
+- `index.html` is the outer frame. It plays the sounds and listens for updates, and it never reloads.
+- `board.html` is the board itself.
+- `.github/workflows/notify-board.yml` runs after every push to `main`. It waits for GitHub Pages to publish,
+  then sends a message to the board's ntfy.sh topic. Open boards then refresh only `board.html`, so sounds stay on.
 
 ## Notes
 
-- Browsers block sound until someone touches the page. Tap the yellow
-  "Tap to turn on bell sounds" button once after the board loads.
-- Settings and uploaded sounds are saved in the browser of the device you set
-  them on, so set up the board on the SMART Board itself.
-- Anything pushed to `main` is published to the live board within a minute or two.
+- Browsers block sound until someone touches the page. Tap the yellow "Tap to turn on bell sounds"
+  button once after opening the board. Updates don't turn sound off again.
+- Settings and uploaded sounds are saved in the browser of the device you set them on.
+- If the school network blocks ntfy.sh, the board still works; it just won't refresh itself.
+  Settings → Updates shows whether live updates are connected.
+- A change to `index.html` itself needs one manual refresh of the page.
